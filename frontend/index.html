@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Entermind · Sales Agent RAG</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">&gt;</div>
+      <div>
+        <h1>Sales Agent RAG</h1>
+        <div class="sub">Ingest a site · review sourced facts · answer only from published chunks</div>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill" id="gwPill">checking…</span>
+      <span class="pill" id="sitePill">no site selected</span>
+    </div>
+  </header>
+  <main>
+    <section>
+      <div class="hd">Knowledge bases</div>
+      <div class="body stack">
+        <div class="note">
+          This frontend runs on Netlify by itself. Retrieval happens in the browser.
+          You do <b>not</b> need OpenAI or a paid search API. Optional:
+          set <code>XAI_API_KEY</code> on Netlify if you want Grok to phrase the answer.
+        </div>
+        <button id="demoBtn">Load demo company (Northline)</button>
+        <div class="meta">Or crawl a live site. The crawl function needs Netlify (or local FastAPI).</div>
+        <input id="urlInput" placeholder="https://example.com" />
+        <div class="row">
+          <input id="maxPages" type="number" min="1" max="8" value="6" style="width:90px" />
+          <button class="secondary" id="crawlBtn" style="flex:1">Crawl &amp; ingest</button>
+        </div>
+        <div id="ingestMsg" class="meta"></div>
+        <div id="sites" class="stack"></div>
+        <div class="row">
+          <button class="secondary" id="publishBtn" disabled>Publish site</button>
+          <button class="ghost" id="refreshBtn">Refresh</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="chat">
+      <div class="hd">
+        <span>Grounded sales call</span>
+        <span class="meta" id="intentLabel"></span>
+      </div>
+      <div class="msgs" id="msgs">
+        <div class="msg bot">
+          I'm an AI sales assistant. Load a published site, then type a question or click the mic and speak.
+          You get a text answer from published pages only.
+        </div>
+      </div>
+      <div class="composer">
+        <button type="button" class="mic" id="micBtn" title="Ask by voice">Mic</button>
+        <input id="q" placeholder="Type, or click Mic and speak…" />
+        <button id="askBtn">Ask</button>
+      </div>
+      <div class="listen-bar" id="listenBar">Click Mic, allow the microphone, then speak. Click Mic again to stop.</div>
+    </section>
+
+    <section>
+      <div class="hd">
+        <span>Admin</span>
+        <div class="tabs">
+          <button class="ghost tab on" data-tab="facts">Facts</button>
+          <button class="ghost tab" data-tab="pins">Pins</button>
+          <button class="ghost tab" data-tab="traces">Traces</button>
+          <button class="ghost tab" data-tab="leads">Lead</button>
+        </div>
+      </div>
+      <div class="body" id="admin"></div>
+    </section>
+  </main>
+  <script src="./rag.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

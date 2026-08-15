@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Entermind · Sales Agent RAG</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: #0e1a2d;
+      --panel-2: #122238;
+      --line: #22344f;
+      --text: #e8eef8;
+      --muted: #93a4bd;
+      --accent: #3ee0c5;
+      --accent-2: #6ea8ff;
+      --danger: #ff7b7b;
+      --warn: #f5c16c;
+      --ok: #5ee0a0;
+      --shadow: 0 18px 50px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: "Segoe UI", Inter, ui-sans-serif, system-ui, sans-serif;
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #143255 0%, transparent 50%),
+        radial-gradient(900px 400px at 100% 0%, #0d3a36 0%, transparent 45%),
+        var(--bg);
+      color: var(--text);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 22px; border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, #14c8b3, #3d7dff);
+      font-weight: 800;
+    }
+    h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      border: 1px solid var(--line); background: #0b1728; color: var(--muted);
+      border-radius: 999px; padding: 6px 10px; font-size: 12px;
+    }
+    .pill.ok { color: var(--ok); border-color: #245c45; }
+    .pill.warn { color: var(--warn); border-color: #5c4a24; }
+    main {
+      display: grid;
+      grid-template-columns: 300px 1fr 360px;
+      gap: 14px;
+      padding: 14px;
+      height: calc(100vh - 72px);
+    }
+    section {
+      background: rgba(14,26,45,.92);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      min-height: 0;
+    }
+    .hd {
+      padding: 13px 14px; border-bottom: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 700; letter-spacing: .3px;
+    }
+    .body { padding: 12px; overflow: auto; flex: 1; }
+    input, textarea, select, button {
+      font: inherit; color: var(--text);
+    }
+    input, textarea, select {
+      width: 100%; background: var(--panel-2); border: 1px solid var(--line);
+      border-radius: 10px; padding: 9px 10px;
+    }
+    textarea { min-height: 72px; resize: vertical; }
+    button {
+      border: 0; border-radius: 10px; padding: 9px 12px; cursor: pointer;
+      background: var(--accent); color: #04231d; font-weight: 700;
+    }
+    button.secondary { background: #1b2d48; color: var(--text); }
+    button.danger { background: #4a2230; color: #ffd4d4; }
+    button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .row { display: flex; gap: 8px; }
+    .stack { display: grid; gap: 8px; }
+    .site {
+      border: 1px solid var(--line); border-radius: 12px; padding: 10px;
+      background: #0c1a2d; cursor: pointer;
+    }
+    .site.active { border-color: var(--accent); }
+    .meta { color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .chat { display: flex; flex-direction: column; height: 100%; }
+    .msgs { flex: 1; overflow: auto; padding: 14px; display: grid; gap: 10px; align-content: start; }
+    .msg { max-width: 86%; padding: 10px 12px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
+    .msg.user { margin-left: auto; background: #1a3a6b; }
+    .msg.bot { background: #12283b; border: 1px solid #1d3d52; }
+    .msg .src { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { font-size: 11px; color: #b9d8ff; background: #17324d; border-radius: 999px; padding: 3px 8px; }
+    .chip.bad { color: #ffd0d0; background: #3d1d27; }
+    .composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+    .composer input { flex: 1; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .tabs { display: flex; gap: 6px; }
+    .tab { font-size: 11px; padding: 5px 8px; }
+    .tab.on { background: var(--accent); color: #04231d; }
+    .empty { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .status-draft { color: var(--warn); }
+    .status-published { color: var(--ok); }
+    @media (max-width: 1100px) {
+      main { grid-template-columns: 1fr; height: auto; }
+      section { min-height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">&gt;</div>
+      <div>
+        <h1>Sales Agent RAG</h1>
+        <div class="sub">Ingest a site · review sourced facts · answer only from published chunks</div>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill" id="gwPill">gateway…</span>
+      <span class="pill" id="sitePill">no site selected</span>
+    </div>
+  </header>
+  <main>
+    <section>
+      <div class="hd">Knowledge bases</div>
+      <div class="body stack">
+        <button id="demoBtn">Load demo company (Northline)</button>
+        <div class="meta">Or crawl a real site. Same-domain only, JS not rendered.</div>
+        <input id="urlInput" placeholder="https://example.com" />
+        <div class="row">
+          <input id="maxPages" type="number" min="1" max="80" value="20" style="width:90px" />
+          <button class="secondary" id="crawlBtn" style="flex:1">Crawl &amp; ingest</button>
+        </div>
+        <div id="ingestMsg" class="meta"></div>
+        <div id="sites" class="stack"></div>
+        <div class="row">
+          <button class="secondary" id="publishBtn" disabled>Publish site</button>
+          <button class="ghost" id="refreshBtn">Refresh</button>
+        </div>
+        <div class="meta">Nothing is used in chat until the site is published. Demo auto-publishes so you can talk immediately.</div>
+      </div>
+    </section>
+
+    <section class="chat">
+      <div class="hd">
+        <span>Grounded sales call</span>
+        <span class="meta" id="intentLabel"></span>
+      </div>
+      <div class="msgs" id="msgs">
+        <div class="msg bot">
+          I'm an AI sales assistant. Load the demo company or ingest a site, then ask about products, prices, delivery, or warranty.
+          I will refuse anything that is not in a retrieved chunk — including invented discounts.
+        </div>
+      </div>
+      <div class="composer">
+        <input id="q" placeholder="What does the Apex 500 cost?" />
+        <button id="askBtn">Ask</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="hd">
+        <span>Admin</span>
+        <div class="tabs">
+          <button class="ghost tab on" data-tab="facts">Facts</button>
+          <button class="ghost tab" data-tab="pins">Pins</button>
+          <button class="ghost tab" data-tab="traces">Traces</button>
+          <button class="ghost tab" data-tab="leads">Lead</button>
+        </div>
+      </div>
+      <div class="body" id="admin"></div>
+    </section>
+  </main>
+
+<script>
+const state = { sites: [], site: null, tab: "facts", health: null };
+
+const $ = (id) => document.getElementById(id);
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || res.statusText);
+  return data;
+}
+
+function selectedId() {
+  return state.site ? state.site.id : null;
+}
+
+async function loadHealth() {
+  state.health = await api("/api/health");
+  const g = state.health.gateway;
+  const pill = $("gwPill");
+  pill.textContent = g.llm_enabled ? `LLM on · ${g.aliases["reasoning-high"]}` : "extractive mode · add XAI_API_KEY for Grok";
+  pill.className = "pill " + (g.llm_enabled ? "ok" : "warn");
+}
+
+async function loadSites() {
+  state.sites = await api("/api/sites");
+  const box = $("sites");
+  if (!state.sites.length) {
+    box.innerHTML = '<div class="empty">No sites yet.</div>';
+    return;
+  }
+  box.innerHTML = state.sites.map(s => `
+    <div class="site ${selectedId()===s.id?'active':''}" data-id="${s.id}">
+      <strong>${escapeHtml(s.name)}</strong>
+      <div class="meta">${escapeHtml(s.url)}</div>
+      <div class="meta"><span class="status-${s.status}">${s.status}</span> · ${s.page_count} pages · ${s.fact_count || 0} facts</div>
+    </div>
+  `).join("");
+  box.querySelectorAll(".site").forEach(el => {
+    el.onclick = () => selectSite(Number(el.dataset.id));
+  });
+}
+
+async function selectSite(id) {
+  state.site = await api(`/api/sites/${id}`);
+  $("sitePill").textContent = `${state.site.name} · ${state.site.status}`;
+  $("sitePill").className = "pill " + (state.site.status === "published" ? "ok" : "warn");
+  $("publishBtn").disabled = false;
+  await loadSites();
+  renderAdmin();
+}
+
+function renderAdmin() {
+  const root = $("admin");
+  if (!state.site) {
+    root.innerHTML = '<div class="empty">Select a site to review sourced facts, pin answers, and watch traces.</div>';
+    return;
+  }
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === state.tab));
+  if (state.tab === "facts") renderFacts(root);
+  if (state.tab === "pins") renderPins(root);
+  if (state.tab === "traces") renderTraces(root);
+  if (state.tab === "leads") renderLeads(root);
+}
+
+function renderFacts(root) {
+  const facts = state.site.facts || [];
+  if (!facts.length) {
+    root.innerHTML = '<div class="empty">No sourced facts. Unsourced fields are dropped on purpose.</div>';
+    return;
+  }
+  root.innerHTML = `
+    <div class="meta" style="margin-bottom:8px">${facts.length} sourced facts. Reject anything the crawler got wrong. Unsourced fields never appear.</div>
+    <table>
+      <tr><th>Field</th><th>Value</th><th>Status</th><th></th></tr>
+      ${facts.map(f => `
+        <tr>
+          <td>${escapeHtml(f.field)}</td>
+          <td>${escapeHtml(f.value)}<div class="meta">${escapeHtml(f.source_url)}</div></td>
+          <td>${escapeHtml(f.status)}</td>
+          <td>
+            <div class="row">
+              <button class="secondary" data-act="approved" data-id="${f.id}">OK</button>
+              <button class="danger" data-act="rejected" data-id="${f.id}">No</button>
+            </div>
+          </td>
+        </tr>
+      `).join("")}
+    </table>`;
+  root.querySelectorAll("button[data-id]").forEach(btn => {
+    btn.onclick = async () => {
+      await api(`/api/facts/${btn.dataset.id}/review`, { method: "POST", body: { status: btn.dataset.act } });
+      await selectSite(state.site.id);
+    };
+  });
+}
+
+function renderPins(root) {
+  const pins = (state.site.pins || []).filter(p => p.active);
+  root.innerHTML = `
+    <div class="stack">
+      <input id="pinQ" placeholder="Pinned question" />
+      <textarea id="pinA" placeholder="Exact answer the agent must use"></textarea>
+      <input id="pinU" placeholder="Source URL" />
+      <button id="savePin">Pin answer</button>
+      ${pins.map(p => `
+        <div class="site">
+          <strong>${escapeHtml(p.question)}</strong>
+          <div class="meta">${escapeHtml(p.answer)}</div>
+          <button class="danger" data-del="${p.id}" style="margin-top:8px">Disable</button>
+        </div>
+      `).join("") || '<div class="empty">No pins yet.</div>'}
+    </div>`;
+  $("savePin").onclick = async () => {
+    await api(`/api/sites/${state.site.id}/pins`, {
+      method: "POST",
+      body: { question: $("pinQ").value, answer: $("pinA").value, source_url: $("pinU").value }
+    });
+    await selectSite(state.site.id);
+  };
+  root.querySelectorAll("button[data-del]").forEach(b => {
+    b.onclick = async () => {
+      await api(`/api/pins/${b.dataset.del}`, { method: "DELETE" });
+      await selectSite(state.site.id);
+    };
+  });
+}
+
+async function renderTraces(root) {
+  if (!state.site) return;
+  const traces = await api(`/api/sites/${state.site.id}/traces`);
+  if (!traces.length) {
+    root.innerHTML = '<div class="empty">No turns yet.</div>';
+    return;
+  }
+  root.innerHTML = traces.map(t => `
+    <div class="site">
+      <div class="meta">${escapeHtml(t.trace_id)} · ${escapeHtml(t.status)} · grounded ${t.grounded ? "yes" : "no"}</div>
+      <strong>${escapeHtml(t.question)}</strong>
+      <div class="meta">${escapeHtml(t.answer).slice(0, 240)}</div>
+    </div>
+  `).join("");
+}
+
+function renderLeads(root) {
+  root.innerHTML = `
+    <div class="stack">
+      <div class="meta">Post-call handoff. Stored locally, idempotent per insert.</div>
+      <input id="leadName" placeholder="Name" />
+      <input id="leadEmail" placeholder="Email" />
+      <textarea id="leadNotes" placeholder="Requirements / next step"></textarea>
+      <button id="saveLead">Save lead</button>
+      <div id="leadList" class="stack"></div>
+    </div>`;
+  $("saveLead").onclick = async () => {
+    await api("/api/leads", {
+      method: "POST",
+      body: {
+        site_id: state.site.id,
+        name: $("leadName").value,
+        email: $("leadEmail").value,
+        notes: $("leadNotes").value,
+        score: 70
+      }
+    });
+    $("leadName").value = $("leadEmail").value = $("leadNotes").value = "";
+    loadLeads();
+  };
+  loadLeads();
+}
+
+async function loadLeads() {
+  const box = $("leadList");
+  if (!box) return;
+  const leads = await api(`/api/sites/${state.site.id}/leads`);
+  box.innerHTML = leads.map(l => `<div class="site"><strong>${escapeHtml(l.name)}</strong><div class="meta">${escapeHtml(l.email)} · ${escapeHtml(l.notes)}</div></div>`).join("") || '<div class="empty">No leads.</div>';
+}
+
+function addMsg(role, html) {
+  const el = document.createElement("div");
+  el.className = `msg ${role}`;
+  el.innerHTML = html;
+  $("msgs").appendChild(el);
+  $("msgs").scrollTop = $("msgs").scrollHeight;
+}
+
+async function ask() {
+  const q = $("q").value.trim();
+  if (!q) return;
+  if (!state.site) { addMsg("bot", "Select or load a site first."); return; }
+  $("q").value = "";
+  addMsg("user", escapeHtml(q));
+  try {
+    const r = await api("/api/chat", { method: "POST", body: { site_id: state.site.id, question: q } });
+    $("intentLabel").textContent = `${r.intent} · ${r.status} · ground ${r.groundedness}`;
+    const chips = (r.sources || []).map(s => `<span class="chip">${escapeHtml(s.title || s.url)}</span>`).join("");
+    const guards = (r.guard_hits || []).map(g => `<span class="chip bad">${escapeHtml(g)}</span>`).join("");
+    addMsg("bot", `${escapeHtml(r.answer)}<div class="src">${chips}${guards}</div>`);
+  } catch (err) {
+    addMsg("bot", escapeHtml(err.message));
+  }
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
+  }[c]));
+}
+
+$("demoBtn").onclick = async () => {
+  $("ingestMsg").textContent = "Loading Northline demo…";
+  try {
+    const site = await api("/api/sites/demo", { method: "POST" });
+    $("ingestMsg").textContent = `Ready: ${site.name} (${site.page_count} pages).`;
+    await loadSites();
+    await selectSite(site.id);
+  } catch (err) {
+    $("ingestMsg").textContent = err.message;
+  }
+};
+
+$("crawlBtn").onclick = async () => {
+  $("ingestMsg").textContent = "Crawling…";
+  try {
+    const site = await api("/api/sites/ingest", {
+      method: "POST",
+      body: { url: $("urlInput").value, max_pages: Number($("maxPages").value || 20) }
+    });
+    $("ingestMsg").textContent = `Draft ready: ${site.fact_count} sourced facts. Review, then publish.`;
+    await loadSites();
+    await selectSite(site.id);
+  } catch (err) {
+    $("ingestMsg").textContent = err.message;
+  }
+};
+
+$("publishBtn").onclick = async () => {
+  if (!state.site) return;
+  await api(`/api/sites/${state.site.id}/publish?approve_all=true`, { method: "POST" });
+  await selectSite(state.site.id);
+};
+
+$("refreshBtn").onclick = loadSites;
+$("askBtn").onclick = ask;
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => { state.tab = t.dataset.tab; renderAdmin(); });
+
+loadHealth().catch(() => {});
+loadSites().catch(err => $("ingestMsg").textContent = err.message);
+</script>
+</body>
+</html>
